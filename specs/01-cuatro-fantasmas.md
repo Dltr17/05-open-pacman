@@ -63,3 +63,4 @@ Tener 4 fantasmas, cada uno con un comportamiento distinto y reconocible, uno de
 - Colisión entre fantasmas.
 - Velocidades o animaciones distintas por fantasma.
 - Cambios al HUD o a las pantallas de inicio/fin.
+ 
