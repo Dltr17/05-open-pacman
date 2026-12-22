@@ -9,6 +9,8 @@ const DIRS = {
   down: { x: 0, y: 1 },
 };
 const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
+// Orden fijo de desempate al elegir direccion (RF7).
+const DIR_ORDER = [ 'up', 'left', 'down', 'right' ];
 
 const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
 const GHOST_SPEED = 0.1;    // 1/10 celda/frame
@@ -28,6 +30,7 @@ function createGame() {
     score: 0,
     lives: 3,
     dotsRemaining: dots,
+    ticks: 0, // frames transcurridos: controla la salida escalonada de la pen
     grid,
     pacman: {
       x: PACMAN_START.x,
@@ -42,6 +45,8 @@ function createGame() {
       dir: 'up',
       speed: GHOST_SPEED,
       kind: g.kind,
+      released: false,        // ya le toca salir de la pen?
+      releaseAt: g.exitDelay, // tick en el que se libera
     } ) ),
   };
 }
@@ -110,35 +115,99 @@ function movePacman( game ) {
   wrapTunnel( p, width );
 }
 
-function decideGhost( game, g ) {
-  const grid = game.grid;
+// La pen es la region central cerrada donde esperan los fantasmas (y=13..15, x=11..16).
+function isInPen( g ) {
+  const x = Math.round( g.x );
+  const y = Math.round( g.y );
+  return x >= 11 && x <= 16 && y >= 13 && y <= 15;
+}
+
+// Celda-puerta mas cercana en x para salir de la pen.
+function penExitTarget( g ) {
+  return { x: Math.round( g.x ) <= 13 ? 13 : 14, y: 11 };
+}
+
+// La puerta solo se cruza de dentro hacia fuera (evita que un fantasma
+// ya salido vuelva a meterse en la pen).
+function isPenDoor( x, y ) {
+  return y === 12 && ( x === 13 || x === 14 );
+}
+
+// Objetivo de cada fantasma segun su personalidad (RF3-RF6).
+function targetFor( game, g ) {
   const p = game.pacman;
+  const px = Math.round( p.x );
+  const py = Math.round( p.y );
+  const pd = DIRS[ p.dir ] || { x: 0, y: 0 };
 
-  const options = Object.keys( DIRS ).filter(
-    ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
-  );
-  // Sin salida (callejon): permitir el giro de 180.
-  const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
-
-  if ( g.kind === 'hunter' ) {
-    const px = Math.round( p.x );
-    const py = Math.round( p.y );
-    let best = choices[ 0 ];
-    let bestDist = Infinity;
-    for ( const dir of choices ) {
-      const d = DIRS[ dir ];
-      const nx = g.x + d.x;
-      const ny = g.y + d.y;
-      const dist = Math.abs( nx - px ) + Math.abs( ny - py );
-      if ( dist < bestDist ) {
-        bestDist = dist;
-        best = dir;
-      }
+  switch ( g.kind ) {
+    case 'hunter': // rojo: directo a Pacman
+      return { x: px, y: py };
+    case 'ambusher': // rosa: 4 celdas por delante de Pacman
+      return { x: px + pd.x * 4, y: py + pd.y * 4 };
+    case 'flanker': {
+      // cian: P a 2 celdas delante de Pacman; objetivo P + (P - hunter)
+      const hunter = game.ghosts.find( ( h ) => h.kind === 'hunter' );
+      const hx = hunter ? Math.round( hunter.x ) : px;
+      const hy = hunter ? Math.round( hunter.y ) : py;
+      const p2x = px + pd.x * 2;
+      const p2y = py + pd.y * 2;
+      return { x: p2x + ( p2x - hx ), y: p2y + ( p2y - hy ) };
     }
-    g.dir = best;
-  } else {
-    g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
+    case 'shy': {
+      // naranja: persigue si esta lejos (>8 celdas); si no, huye a su esquina
+      const dist =
+        Math.abs( Math.round( g.x ) - px ) + Math.abs( Math.round( g.y ) - py );
+      return dist > 8 ? { x: px, y: py } : { x: 0, y: 30 };
+    }
+    default:
+      return { x: px, y: py };
   }
+}
+
+// Elige, entre las direcciones validas, la que deja mas cerca del objetivo
+// (Manhattan). Desempate: DIR_ORDER. Solo importan los muros, por eso usa MAZE.
+function pickDirTowards( g, target ) {
+  const cx = Math.round( g.x );
+  const cy = Math.round( g.y );
+  const outside = cy <= 11; // ya salio de la pen: puerta de un solo sentido
+
+  const options = DIR_ORDER.filter( ( dir ) => {
+    if ( dir === OPPOSITE[ g.dir ] ) return false;
+    const d = DIRS[ dir ];
+    if ( outside && isPenDoor( cx + d.x, cy + d.y ) ) return false;
+    return canMove( MAZE, cx, cy, dir, 'ghost' );
+  } );
+  // Callejon sin salida: permitir el giro de 180.
+  const choices = options.length ? options : [ OPPOSITE[ g.dir ] ];
+
+  let best = choices[ 0 ];
+  let bestDist = Infinity;
+  for ( const dir of choices ) {
+    const d = DIRS[ dir ];
+    const dist =
+      Math.abs( cx + d.x - target.x ) + Math.abs( cy + d.y - target.y );
+    if ( dist < bestDist ) {
+      bestDist = dist;
+      best = dir;
+    }
+  }
+  g.dir = best;
+}
+
+// Dos fases: primero salir de la pen (si aplica), luego personalidad.
+// Devuelve true si el fantasma puede moverse este frame.
+function decideGhost( game, g ) {
+  if ( !g.released ) {
+    if ( game.ticks < g.releaseAt ) return false; // aun espera: inmóvil en la pen
+    g.released = true;
+  }
+  if ( isInPen( g ) || isPenDoor( Math.round( g.x ), Math.round( g.y ) ) ) {
+    pickDirTowards( g, penExitTarget( g ) );
+    return true;
+  }
+  pickDirTowards( g, targetFor( game, g ) );
+  return true;
 }
 
 function moveGhost( game, g ) {
@@ -148,7 +217,7 @@ function moveGhost( game, g ) {
   if ( aligned( g.x ) && aligned( g.y ) ) {
     g.x = Math.round( g.x );
     g.y = Math.round( g.y );
-    decideGhost( game, g );
+    if ( !decideGhost( game, g ) ) return;
     if ( !canMove( grid, g.x, g.y, g.dir, 'ghost' ) ) return;
   }
 
@@ -164,10 +233,15 @@ function resetPositions( game ) {
   p.y = PACMAN_START.y;
   p.dir = 'left';
   p.nextDir = null;
+  // Se reinicia el contador de salida y los retardos de los 4 fantasmas.
+  game.ticks = 0;
   game.ghosts.forEach( ( g, i ) => {
-    g.x = GHOST_STARTS[ i ].x;
-    g.y = GHOST_STARTS[ i ].y;
+    const start = GHOST_STARTS[ i ];
+    g.x = start.x;
+    g.y = start.y;
     g.dir = 'up';
+    g.released = false;
+    g.releaseAt = start.exitDelay;
   } );
 }
 
@@ -176,6 +250,7 @@ function collides( a, b ) {
 }
 
 function update( game ) {
+  game.ticks++; // contador de frames: libera a los fantasmas escalonadamente
   movePacman( game );
   game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
 
