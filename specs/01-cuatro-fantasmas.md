@@ -39,15 +39,15 @@ Tener 4 fantasmas, cada uno con un comportamiento distinto y reconocible, uno de
 
 ## Criterios de aceptación
 
-- [ ] Al iniciar hay 4 fantasmas visibles en la pen, con colores rojo, rosa, cian y naranja.
-- [ ] Salen en orden rojo → rosa → cian → naranja, con ~1,5 s entre uno y otro.
-- [ ] El rojo reduce distancia a Pacman de forma consistente (persecución agresiva).
-- [ ] El rosa tiende a colocarse delante de Pacman, no solo detrás.
-- [ ] El cian cambia su ruta según dónde esté el rojo.
-- [ ] El naranja se acerca cuando está lejos y se aleja hacia su esquina cuando está cerca.
-- [ ] Perder una vida reposiciona a los 4 y repite la salida escalonada.
-- [ ] Los dots y el laberinto no cambian; `MAZE` sigue intacto.
-- [ ] No hay errores en consola y el juego corre abriendo `src/index.html`.
+- [x] Al iniciar hay 4 fantasmas visibles en la pen, con colores rojo, rosa, cian y naranja.
+- [x] Salen en orden rojo → rosa → cian → naranja, con ~1,5 s entre uno y otro.
+- [x] El rojo reduce distancia a Pacman de forma consistente (persecución agresiva).
+- [x] El rosa tiende a colocarse delante de Pacman, no solo detrás.
+- [x] El cian cambia su ruta según dónde esté el rojo.
+- [x] El naranja se acerca cuando está lejos y se aleja hacia su esquina cuando está cerca.
+- [x] Perder una vida reposiciona a los 4 y repite la salida escalonada.
+- [x] Los dots y el laberinto no cambian; `MAZE` sigue intacto.
+- [x] No hay errores en consola y el juego corre abriendo `src/index.html`.
 
 ## Tareas de implementación
 
