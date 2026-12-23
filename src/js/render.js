@@ -66,14 +66,22 @@ function drawDoor( ctx, grid ) {
   ctx.stroke();
 }
 
-function drawDots( ctx, grid ) {
+// Parpadeo de los power pellets: tramos alternos de ~15 frames (RF7).
+const PELLET_BLINK_FRAMES = 15;
+
+function drawDots( ctx, grid, frame ) {
   ctx.fillStyle = DOT_COLOR;
+  // Mitad del tiempo visible, mitad oculto, sin temporizador propio.
+  const pelletVisible = Math.floor( frame / PELLET_BLINK_FRAMES ) % 2 === 0;
   for ( let y = 0; y < grid.length; y++ ) {
     for ( let x = 0; x < grid[ 0 ].length; x++ ) {
-      if ( grid[ y ][ x ] !== 2 ) continue;
+      const v = grid[ y ][ x ];
+      if ( v !== 2 && v !== 4 ) continue;
+      if ( v === 4 && !pelletVisible ) continue;
       const { cx, cy } = cellCenter( x, y );
       ctx.beginPath();
-      ctx.arc( cx, cy, 2.5, 0, Math.PI * 2 );
+      // Power pellet: círculo grande (radio 6); dot normal: radio 2.5.
+      ctx.arc( cx, cy, v === 4 ? 6 : 2.5, 0, Math.PI * 2 );
       ctx.fill();
     }
   }
@@ -162,7 +170,7 @@ function draw( ctx, game, frame ) {
 
   drawWalls( ctx, grid );
   drawDoor( ctx, grid );
-  drawDots( ctx, grid );
+  drawDots( ctx, grid, frame );
   drawPacman( ctx, game.pacman, frame );
   game.ghosts.forEach( ( g ) => drawGhost( ctx, g, GHOST_COLORS[ g.kind ] || '#ff0000' ) );
   drawHUD( ctx, game, W );
