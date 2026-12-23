@@ -59,7 +59,8 @@ function createGame() {
   placePowerPellets( grid );
 
   let dots = 0;
-  for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
+  // Los power pellets (4) también cuentan para ganar (RF6).
+  for ( const row of grid ) for ( const v of row ) if ( v === 2 || v === 4 ) dots++;
 
   return {
     state: 'start',
