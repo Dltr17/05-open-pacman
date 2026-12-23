@@ -1,6 +1,6 @@
 # Spec 01: Cuatro fantasmas con personalidades distintas
 
-**Estado:** Aprobado
+**Estado:** Implementado 
 **Fecha:** 2026-12-22
 
 ## Problema

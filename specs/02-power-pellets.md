@@ -1,6 +1,6 @@
 # Spec 02: Cuatro power pellets aleatorios
 
-**Estado:** Aprobado
+**Estado:** Implementado
 **Fecha:** 2026-12-22
 
 ## Problema
@@ -48,15 +48,15 @@ const POWER_PELLET_SCORE = 50;
 
 ## Criterios de aceptación
 
-- [ ] Al iniciar hay exactamente 4 celdas con valor `4` en `game.grid`, una por cuadrante.
-- [ ] Ningún power pellet cae en muro, pen, puerta, túnel ni en el inicio de Pacman.
-- [ ] Al reiniciar varias veces, las posiciones cambian.
-- [ ] Comer un power pellet suma exactamente 50 puntos y desaparece del mapa.
-- [ ] `dotsRemaining` baja al comerlo y la partida no se gana hasta comer los 4.
-- [ ] Los power pellets parpadean y se ven más grandes que los dots.
-- [ ] Perder una vida no repone los power pellets comidos.
-- [ ] `MAZE` sigue intacto.
-- [ ] No hay errores en consola abriendo `src/index.html`.
+- [x] Al iniciar hay exactamente 4 celdas con valor `4` en `game.grid`, una por cuadrante.
+- [x] Ningún power pellet cae en muro, pen, puerta, túnel ni en el inicio de Pacman.
+- [x] Al reiniciar varias veces, las posiciones cambian.
+- [x] Comer un power pellet suma exactamente 50 puntos y desaparece del mapa.
+- [x] `dotsRemaining` baja al comerlo y la partida no se gana hasta comer los 4.
+- [x] Los power pellets parpadean y se ven más grandes que los dots.
+- [x] Perder una vida no repone los power pellets comidos.
+- [x] `MAZE` sigue intacto.
+- [x] No hay errores en consola abriendo `src/index.html`.
 
 ## Decisiones
 
