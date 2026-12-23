@@ -51,9 +51,14 @@ const MAZE = MAZE_STR.map( ( row ) => row.split( '' ).map( parseTile ) );
 
 const TUNNEL_ROW = 14;
 const PACMAN_START = { x: 13, y: 23 };
+// Fantasmas con personalidad propia. Todos arrancan dentro de la pen y salen
+// escalonados: `exitDelay` son frames de espera antes de poder salir.
+// Orden de salida: rojo -> rosa -> cian -> naranja (~1,5 s entre cada uno a 60 fps).
 const GHOST_STARTS = [
-  { x: 13, y: 14, kind: 'hunter' }, // dentro de la pen
-  { x: 14, y: 14, kind: 'random' }, // dentro de la pen
+  { x: 13, y: 13, kind: 'hunter', exitDelay: 0 },   // rojo: persigue a Pacman
+  { x: 14, y: 13, kind: 'ambusher', exitDelay: 90 }, // rosa: corta el paso
+  { x: 13, y: 15, kind: 'flanker', exitDelay: 180 }, // cian: flanquea usando al rojo
+  { x: 14, y: 15, kind: 'shy', exitDelay: 270 },    // naranja: huye si esta cerca
 ];
 
 window.MAZE = MAZE;
