@@ -15,12 +15,48 @@ const DIR_ORDER = [ 'up', 'left', 'down', 'right' ];
 const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
 const GHOST_SPEED = 0.1;    // 1/10 celda/frame
 
+// Tile especial en game.grid: power pellet (solo existe en la copia de la partida).
+const POWER_PELLET = 4;
+const POWER_PELLET_SCORE = 50;
+
+// Coloca 4 power pellets, uno por cuadrante, siempre sobre un dot del grid
+// copiado (asi nunca caen en muro, pen, puerta, tunel ni inicio de Pacman).
+// Muta la copia de la partida, nunca MAZE (RF1-RF4, RF9).
+function placePowerPellets( grid ) {
+  const H = grid.length;
+  const W = grid[ 0 ].length;
+  const midX = Math.floor( W / 2 ); // 14: cuadrantes x = 0..13 / 14..27
+  const midY = Math.floor( H / 2 ); // 15: cuadrantes y = 0..14 / 15..30
+
+  for ( const y0 of [ 0, midY ] ) {
+    for ( const x0 of [ 0, midX ] ) {
+      const y1 = y0 === 0 ? midY : H;
+      const x1 = x0 === 0 ? midX : W;
+
+      // Candidatas: solo celdas con dot dentro del cuadrante.
+      const candidates = [];
+      for ( let y = y0; y < y1; y++ ) {
+        for ( let x = x0; x < x1; x++ ) {
+          if ( grid[ y ][ x ] === 2 ) candidates.push( { x, y } );
+        }
+      }
+      if ( !candidates.length ) continue;
+
+      // Eleccion uniforme al azar, sin semilla (RF3).
+      const c = candidates[ Math.floor( Math.random() * candidates.length ) ];
+      grid[ c.y ][ c.x ] = POWER_PELLET;
+    }
+  }
+}
+
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
 function createGame() {
   const grid = MAZE.map( ( row ) => row.slice() );
   // La celda de inicio de Pacman arranca sin dot.
   grid[ PACMAN_START.y ][ PACMAN_START.x ] = 0;
+  // Los pellets se colocan antes de contar dots (cuentan como dot, RF6).
+  placePowerPellets( grid );
 
   let dots = 0;
   for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
