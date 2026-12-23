@@ -136,10 +136,12 @@ function movePacman( game ) {
       p.dir = p.nextDir;
       p.nextDir = null;
     }
-    // Comer dot.
-    if ( grid[ p.y ][ p.x ] === 2 ) {
+    // Comer dot (10) o power pellet (50): ambos borran la celda y restan
+    // uno a dotsRemaining (RF5).
+    const tile = grid[ p.y ][ p.x ];
+    if ( tile === 2 || tile === POWER_PELLET ) {
       grid[ p.y ][ p.x ] = 0;
-      game.score += 10;
+      game.score += tile === POWER_PELLET ? POWER_PELLET_SCORE : 10;
       game.dotsRemaining--;
     }
     // Si no puede seguir, se detiene en la celda.
